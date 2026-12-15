@@ -1,27 +1,42 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WiFi Care</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WiFi Care</title><style>
 *{box-sizing:border-box}
-body{margin:0 auto;width:min(740px,90%);color:#202923;background:#fdfdfa;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;padding-bottom:64px}
-header,.hero{display:flex;justify-content:space-between;align-items:center;gap:20px}
-header{border-bottom:2px solid #25483a;padding:24px 0 13px;color:#214d3d;font:bold 23px Georgia,serif}
-#network{font:14px system-ui;color:#505d55}
-section,details{padding:28px 0;border-bottom:1px solid #cdd4cd}
-h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,34px);letter-spacing:-.05em}h2,summary{font-size:20px;font-weight:700;letter-spacing:-.035em}
-p{font-size:14px;color:#536057;margin-top:7px}
-button,select,input{font:inherit;color:inherit;background:none;border:none;border-radius:0;padding:0}
+body{margin:0;background:white;color:#191b20;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(630px,89%);margin:clamp(32px,9vh,94px) auto}
+h1{font-size:28px;letter-spacing:-1px;margin:0 0 26px}
+section{display:flex;align-items:center;gap:14px;padding-bottom:24px;border-bottom:1px solid #b0b4bb}
+svg{width:31px;flex:none}
+#network{font-size:14px;color:#59616c;display:block}
+button,input,select{font:inherit;color:inherit}
 button,summary{cursor:pointer}
-.primary{border-radius:5px;padding:11px 20px;background:#20553f;color:white;font-weight:600;white-space:nowrap}
-.primary:hover{background:#143c2c}
-#choices{display:flex;gap:26px;border-bottom:1px solid #d8ded8;margin-top:8px}
-#choices button{padding:10px 0;color:#59615d;border-bottom:3px solid transparent}
-#choices button[aria-pressed=true]{color:#15573b;border-color:currentColor;font-weight:bold}
-#guideTitle{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
-ol{padding-left:23px;margin:20px 0 0}li{padding:4px 0 4px 6px}li::marker{color:#216044;font-weight:600}
-summary{list-style:none}summary::-webkit-details-marker{display:none}
-summary:after{content:'＋';float:right;color:#20553f}details[open] summary:after{content:'−'}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:20px}
-label{display:grid;gap:5px;font-size:14px;min-width:0}
-input,select{width:100%;min-width:0;border:1px solid #adb9b0;background:white;border-radius:4px;padding:9px;font-size:16px}
-form p{margin:14px 0}
-@media(max-width:560px){.hero{display:block}.primary{margin-top:16px;width:100%}#choices{justify-content:space-between;gap:4px;font-size:15px}section,details{padding:22px 0}.grid{grid-template-columns:1fr}}
-</style><body><header>WiFi Care<span id="network"></span></header>
-<main><section class="hero"><div><h1>학교 와이파이 점검</h1><p id="result" role="status">학교 와이파이에 연결한 뒤 인터넷이 되는지 확인해 보세요.</p></div><button class="primary" id="check">연결 확인</button></section><section><h2>문제별 해결 방법</h2><div id="choices"><button>연결 실패</button> <button>속도 저하</button> <button>잦은 끊김</button></div><h3 id="guideTitle"></h3><ol id="steps"></ol><p id="offline"></p></section><details><summary>와이파이 문제 신고</summary><form id="form"><div class="grid"><label>건물<input name="building" required maxlength="80"></label><label>층<input name="floor" required maxlength="30"></label><label>교실 / 장소<input name="room" required maxlength="80"></label><label>장애 유형<select name="symptom"><option>연결 실패</option><option>속도 저하</option><option>잦은 끊김</option></select></label></div><p>이름이나 비밀번호 등 개인정보를 입력하지 마세요.</p><button class="primary">신고하기</button><p id="notice" role="status"></p></form></details></main><script src="./config.js"></script><script>const $=id=>document.getElementById(id),guides={'연결 실패':['와이파이가 켜져 있는지 확인하세요.','학교 와이파이에 다시 연결하세요.','로그인 화면이 뜨면 학교 계정으로 인증하세요.'],'속도 저하':['내려받는 파일이 있다면 잠시 멈춰 보세요.','공유기와 가까운 곳에서 확인하세요.','와이파이를 껐다가 다시 켜세요.'],'잦은 끊김':['와이파이를 껐다 켜세요.','이동하지 않아도 끊기는지 확인하세요.','기기를 재시작하세요.']};function guide(s){const i=Object.keys(guides).indexOf(s);document.querySelectorAll('#choices button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('guideTitle').textContent=s+' 해결 방법';$('steps').replaceChildren(...guides[s].map(t=>{let li=document.createElement('li');li.textContent=t;return li}));$('form').elements.symptom.value=s}document.querySelectorAll('#choices button').forEach(b=>b.onclick=()=>guide(b.textContent));guide('연결 실패');function net(){$('network').textContent=navigator.onLine?'온라인':'오프라인'}addEventListener('online',net);addEventListener('offline',net);net();$('check').onclick=async()=>{$('result').textContent='연결 확인 중…';try{let r=await fetch('./ping.txt?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!r.ok||(await r.text()).trim()!=='wifi-care-ok')throw Error();$('result').textContent='이 페이지의 서버에 연결됐어요. 신호 세기와 속도는 측정하지 않아요.'}catch{$('result').textContent='서버에 연결할 수 없어요. 아래 안내에 따라 다시 연결해 보세요.'}};$('form').onsubmit=async e=>{e.preventDefault();let c=window.WIFI_CONFIG||{},b=e.target.querySelector('button');if(!navigator.onLine){$('notice').textContent='재연결 후 신고해 주세요.';return}if(!c.url||!c.key){$('notice').textContent='Supabase 연결 설정이 아직 필요합니다.';return}let d=Object.fromEntries(new FormData(e.target));for(let k in d)d[k]=d[k].trim();if(Object.values(d).some(v=>!v))return;b.disabled=true;try{let r=await fetch(c.url.replace(/\/$/,'')+'/rest/v1/wifi_reports',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(d)});if(!r.ok)throw Error();$('notice').textContent='신고 저장 완료';e.target.reset()}catch{$('notice').textContent='저장 실패 · 서버 설정을 확인하세요.'}finally{b.disabled=false}};if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('offline').textContent='인터넷이 끊겨도 이 안내를 볼 수 있어요.').catch(()=>{});</script></body></html>
+button{background:#f0f2f5;border:none;border-radius:6px;padding:10px 16px;font-weight:600;font-size:15px}
+#check{margin-left:auto;white-space:nowrap}
+button:hover{background:#e4e7ed}
+p{font-size:14px;color:#525966}
+#result:not(:empty){padding:12px 0;margin:0;color:#1754ac}
+p:empty{display:none}
+details{border-bottom:1px solid #e5e6ea}
+summary{display:flex;align-items:center;justify-content:space-between;list-style:none;min-height:62px;font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:8px;height:8px;border:solid #787f89;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 6px 4px 10px}
+details[open] summary:after{transform:rotate(225deg);margin-top:8px}
+details[open] summary{font-weight:700}
+ol{margin:0 0 24px;padding-left:22px;color:#404752;font-size:15px}
+li{margin:6px 0;padding-left:3px}
+#report summary{color:#205bb1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:grid;font-size:14px;gap:5px;min-width:0}
+input,select{width:100%;min-width:0;padding:10px;border:1px solid #bec4cb;background:white;border-radius:4px;font-size:16px}
+form{padding-bottom:22px}
+@media(max-width:460px){.grid{grid-template-columns:1fr}section{gap:10px}button{padding:10px 12px}}
+</style></head><body><main>
+<h1>학교 와이파이</h1>
+<section><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 11Q16 0 30 11M7 16Q16 9 25 16M12 21Q16 18 20 21"/><circle cx="16" cy="26" r="1"/></svg><div>인터넷 연결<span id="network"></span></div><button id="check">연결 확인</button></section>
+<p id="result" role="status"></p>
+<details name="help" data-type="연결 실패"><summary>와이파이가 안 잡힐 때</summary><ol><li>설정에서 Wi-Fi를 끈 뒤 다시 켜세요.</li><li>목록에 학교 와이파이가 뜨면 선택하세요.</li><li>목록에 없다면 옆자리에서도 같은지 확인하세요.</li></ol></details>
+<details name="help" data-type="속도 저하"><summary>인터넷이 느릴 때</summary><ol><li>다른 사이트도 느린지 확인하세요.</li><li>파일을 받고 있다면 잠깐 멈추세요.</li><li>공유기 가까이에서 다시 열어 보세요.</li></ol></details>
+<details name="help" data-type="잦은 끊김"><summary>연결이 자꾸 끊길 때</summary><ol><li>한곳에 가만히 있어도 끊기는지 확인하세요.</li><li>학교 와이파이에 다시 연결하세요.</li><li>계속 끊기면 기기를 껐다가 다시 켜세요.</li></ol></details>
+<details id="report"><summary>와이파이 불량 신고</summary><form id="form"><div class="grid"><label>건물<input name="building" required maxlength="80"></label><label>층<input name="floor" required maxlength="30"></label><label>교실 / 장소<input name="room" required maxlength="80"></label><label>장애 유형<select name="symptom"><option>연결 실패</option><option>속도 저하</option><option>잦은 끊김</option></select></label></div><p>이름이나 비밀번호 등 개인정보를 입력하지 마세요.</p><button class="primary">신고하기</button><p id="notice" role="status"></p></form></details></main>
+<script src="./config.js"></script><script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-type]').forEach(row=>row.ontoggle=()=>{if(row.open)$('form').elements.symptom.value=row.dataset.type});
+function net(){$('network').textContent=navigator.onLine?'온라인':'오프라인'}addEventListener('online',net);addEventListener('offline',net);net();$('check').onclick=async()=>{$('result').textContent='연결 확인 중…';try{let r=await fetch('./ping.txt?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!r.ok||(await r.text()).trim()!=='wifi-care-ok')throw Error();$('result').textContent='서버 연결 성공'}catch{$('result').textContent='서버 연결 실패. 인터넷 연결을 확인하세요.'}};$('form').onsubmit=async e=>{e.preventDefault();let c=window.WIFI_CONFIG||{},b=e.target.querySelector('button');if(!navigator.onLine){$('notice').textContent='재연결 후 신고해 주세요.';return}if(!c.url||!c.key){$('notice').textContent='현재 신고를 접수할 수 없습니다.';return}let d=Object.fromEntries(new FormData(e.target));for(let k in d)d[k]=d[k].trim();if(Object.values(d).some(v=>!v))return;b.disabled=true;try{let r=await fetch(c.url.replace(/\/$/,'')+'/rest/v1/wifi_reports',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(d)});if(!r.ok)throw Error();$('notice').textContent='신고 저장 완료';e.target.reset()}catch{$('notice').textContent='저장 실패 · 서버 설정을 확인하세요.'}finally{b.disabled=false}};if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></body></html>
