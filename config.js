@@ -1,0 +1,1 @@
+window.WIFI_CONFIG = { url: '', key: '' };
